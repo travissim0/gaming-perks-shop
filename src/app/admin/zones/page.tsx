@@ -38,7 +38,8 @@ interface ZoneGrant {
 // Keep in sync with GRANTABLE_USER_ACTIONS in src/lib/zoneControl.ts.
 // 'maps' is only offered for zones that rotate maps (zone.hasMaps).
 // 'files' = upload into the zone's scripts/ + assets/ via /test-zone.
-const GRANTABLE_ACTIONS = ['start', 'stop', 'restart', 'rebuild', 'maps', 'files'] as const;
+// 'settings' = edit the zone's server.xml settings via /test-zone.
+const GRANTABLE_ACTIONS = ['start', 'stop', 'restart', 'rebuild', 'maps', 'files', 'settings'] as const;
 
 interface Zone {
   name: string;
@@ -271,6 +272,8 @@ export default function ZoneManagementPage() {
             }
           }
           
+          // Also by title: a zone renamed from its settings page is not in the map above.
+          playerCounts[`title:${title}`] = zone.playerCount || 0;
           if (zoneKey) {
             playerCounts[zoneKey] = zone.playerCount || 0;
           }
@@ -346,7 +349,7 @@ export default function ZoneManagementPage() {
         availableOn: zone.availableOn ?? [],
         instances: zone.instances ?? [],
         hasMaps: zone.hasMaps ?? false,
-        playerCount: playerData[key] || 0
+        playerCount: (zone.status === 'RUNNING' && zone.title ? playerData[`title:${zone.title.slice(0, 31)}`] : undefined) ?? playerData[key] ?? 0
       }));
 
       setServers(data.servers || []);
@@ -1479,6 +1482,11 @@ export default function ZoneManagementPage() {
                 {grantForm.permissions.includes('rebuild') && (
                   <p className="text-xs text-amber-300/80 mt-2">
                     Rebuild deploys the latest server build and restarts the zone, disconnecting players.
+                  </p>
+                )}
+                {grantForm.permissions.includes('settings') && (
+                  <p className="text-xs text-amber-300/80 mt-2">
+                    Settings lets them change the zone&apos;s name, briefing, game type, bots and arena limits. The zone ID, database login and ports stay admin-only.
                   </p>
                 )}
                 {grantForm.permissions.includes('maps') && grantFormZoneHasMaps && (

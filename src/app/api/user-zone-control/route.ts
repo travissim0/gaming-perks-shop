@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase, getServiceSupabase } from '@/lib/supabase';
 import {
-  GRANTABLE_USER_ACTIONS as USER_ZONE_ACTIONS,
   USER_ACTION_TO_COMMAND,
   ZONE_FILES_BUCKET,
   getZoneMaps,
@@ -10,6 +9,7 @@ import {
   queueZoneCommand,
   validateZoneFilePath,
 } from '@/lib/zoneControl';
+import { validateSettingChanges } from '@/lib/zoneSettings';
 
 /** Verify the caller's grant covers this zone + action. */
 async function assertGrant(userId: string, zoneKey: string, permission: string) {
@@ -104,9 +104,8 @@ export async function GET(request: NextRequest) {
     let zoneStatuses: Record<string, any> = {};
     let playerCounts: Record<string, number> = {};
     try {
-      const [overview, counts] = await Promise.all([getZoneOverview(), getZonePlayerCounts()]);
-      zoneStatuses = overview.zones || {};
-      playerCounts = counts;
+      zoneStatuses = (await getZoneOverview()).zones || {};
+      playerCounts = await getZonePlayerCounts(zoneStatuses);
     } catch (error) {
       console.warn('Could not fetch zone status:', error);
     }
@@ -233,10 +232,43 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    if (!USER_ZONE_ACTIONS.includes(action)) {
+    // ---- server.xml settings (the 'settings' grant) ------------------------
+    // settings-get: queue get-settings (current values, as JSON in result_message)
+    // settings-set: queue set-settings with { changes: {path: value}, base: rev }
+    // Same polling as files. The daemon's zone-settings.py checks everything again.
+    if (action === 'settings-get' || action === 'settings-set') {
+      const grant = await assertGrant(user.id, zone_key, 'settings');
+      if (!grant.ok) {
+        return NextResponse.json({ success: false, error: grant.error }, { status: grant.status });
+      }
+
+      let commandArgs: { changes: Record<string, string>; base: string } | undefined;
+      if (action === 'settings-set') {
+        const invalid = validateSettingChanges(args?.changes)
+          || (typeof args?.base === 'string' ? null : 'args.base (the rev from settings-get) is required');
+        if (invalid) {
+          return NextResponse.json({ success: false, error: invalid }, { status: 400 });
+        }
+        commandArgs = { changes: args.changes, base: args.base };
+      }
+
+      const queued = await queueZoneCommand({
+        action: action === 'settings-get' ? 'get-settings' : 'set-settings',
+        zone: zone_key,
+        adminId: user.id,
+        args: commandArgs,
+      });
+      if (!queued.ok) {
+        return NextResponse.json({ success: false, error: queued.error }, { status: queued.status });
+      }
+      return NextResponse.json({ success: true, commandId: queued.commandId, message: queued.message });
+    }
+
+    // 'files' and 'settings' are grants with their own actions above, not commands.
+    if (!USER_ACTION_TO_COMMAND[action]) {
       return NextResponse.json({
         success: false,
-        error: `Invalid action. Must be one of: ${USER_ZONE_ACTIONS.join(', ')}`
+        error: `Invalid action. Must be one of: ${Object.keys(USER_ACTION_TO_COMMAND).join(', ')}`
       }, { status: 400 });
     }
 

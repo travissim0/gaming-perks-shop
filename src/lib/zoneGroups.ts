@@ -21,6 +21,7 @@ const BOT_TAGS: readonly string[] = [
   'qca', //       CA - Quarantine (Bots)
   'arenabots', // The Arena (bots)
   'tppub', //     CTF - Twin Peaks Pub (hard economy + MiniTP bots)
+  'tethys', //    CTF - Tethys City (ProBosnia; bots fill all four teams)
   'tt', //        Test Zone - Molo (Triple Threat; bots coming)
 ];
 

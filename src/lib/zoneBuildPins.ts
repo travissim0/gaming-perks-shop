@@ -43,6 +43,8 @@ export function rebuildPinReason(tag: string): string {
 const BUILD_REPOS: Readonly<Record<string, string>> = {
   // Bots - Eol Pioneer Station: ProBosnia + ModalInc's bot rework. Their CI publishes releases from the Mode branch.
   eol: 'ModalInc/Infantry-Online-Server',
+  // CTF - Tethys City: ProBosnia's zone, built for and tested on the same fork.
+  tethys: 'ModalInc/Infantry-Online-Server',
 };
 
 // Fork zones whose gametype scripts Rebuild ALSO syncs from the repo (same commit as the release), replacing the

@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'react-hot-toast';
 import Navbar from '@/components/Navbar';
+import ZoneSettingsModal from '@/components/zones/ZoneSettingsModal';
 import { buildMapPairs, mapNameFor, presetsForZone, type MapPreset } from '@/lib/zoneMaps';
 
 // Where a zone's gametype .cs files live under scripts/ - the default for the
@@ -15,6 +16,7 @@ import { buildMapPairs, mapNameFor, presetsForZone, type MapPreset } from '@/lib
 // code it replaces. Unlisted zones keep the old CTF default.
 const ZONE_SCRIPTS_SUBDIR: Record<string, string> = {
   eol: 'GameTypes/Eol',
+  tethys: 'GameTypes/CTFClassic',
   usl: 'GameTypes/USL',
   usl2: 'GameTypes/USL',
 };
@@ -22,7 +24,8 @@ const defaultScriptsSubdir = (zoneKey: string) => ZONE_SCRIPTS_SUBDIR[zoneKey] |
 
 // Must stay in sync with GRANTABLE_USER_ACTIONS in src/lib/zoneControl.ts.
 // 'maps' is the grant name for map rotation; the daemon action it queues is
-// swap-lvl-lio. 'files' opens the file manager modal (upload/list/log).
+// swap-lvl-lio. 'files' opens the file manager modal (upload/list/log) and
+// 'settings' the server.xml editor (ZoneSettingsModal).
 type ZoneAction = 'start' | 'stop' | 'restart' | 'rebuild' | 'maps';
 
 interface UserZone {
@@ -60,6 +63,9 @@ export default function TestZoneManagementPage() {
   const [uploadFolder, setUploadFolder] = useState<'assets' | 'scripts'>('assets');
   // Gametype scripts live in a subfolder of scripts/ (e.g. GameTypes/CTF).
   const [scriptsSubdir, setScriptsSubdir] = useState('GameTypes/CTF');
+
+  // server.xml editor (only for zones granted 'settings')
+  const [settingsZone, setSettingsZone] = useState<UserZone | null>(null);
 
   // Destination derived from the folder choice + the picked file's name.
   const uploadDest = uploadFile
@@ -200,7 +206,7 @@ export default function TestZoneManagementPage() {
         return data.command.result_message || `(${data.command.status}, no output)`;
       }
     }
-    return 'Timed out waiting for the zone server to respond — try List Files to check the result.';
+    return 'Timed out waiting for the zone server to respond. It may still go through: check again in a minute.';
   };
 
   const filesPost = async (body: any) => {
@@ -447,7 +453,7 @@ export default function TestZoneManagementPage() {
                   </div>
 
                   {/* Action Buttons */}
-                  <div className="flex items-center gap-2 ml-6">
+                  <div className="flex flex-wrap justify-end items-center gap-2 ml-6">
                     {zone.permissions.includes('start') && (
                       <button
                         onClick={() => executeZoneAction(zone.zone_key, 'start')}
@@ -535,6 +541,16 @@ export default function TestZoneManagementPage() {
                       </button>
                     )}
 
+                    {zone.permissions.includes('settings') && (
+                      <button
+                        onClick={() => setSettingsZone(zone)}
+                        title="Change this zone's name, briefing, bots and other server.xml settings"
+                        className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition-colors"
+                      >
+                        ⚙️ Settings
+                      </button>
+                    )}
+
                     {zone.permissions.includes('rebuild') && (
                       <button
                         onClick={() => executeZoneAction(zone.zone_key, 'rebuild')}
@@ -569,6 +585,18 @@ export default function TestZoneManagementPage() {
           </div>
         </div>
       </div>
+
+      {settingsZone && (
+        <ZoneSettingsModal
+          zoneName={settingsZone.zone_name}
+          running={settingsZone.status === 'RUNNING'}
+          canRestart={settingsZone.permissions.includes('restart')}
+          run={async (action, args) =>
+            pollCommand((await filesPost({ action, zone_key: settingsZone.zone_key, args })).commandId)}
+          restart={() => executeZoneAction(settingsZone.zone_key, 'restart')}
+          onClose={() => setSettingsZone(null)}
+        />
+      )}
 
       {/* File manager - upload into scripts/ + assets/, list files, view log */}
       {filesZone && (

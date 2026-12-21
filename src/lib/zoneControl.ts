@@ -25,6 +25,8 @@ export const VALID_ACTIONS = [
   'sync-files',
   'list-files',
   'tail-log',
+  'get-settings',
+  'set-settings',
 ] as const;
 export type ZoneAction = (typeof VALID_ACTIONS)[number];
 
@@ -42,7 +44,10 @@ export type ZoneAction = (typeof VALID_ACTIONS)[number];
 // zone's scripts/ + assets/ subfolders (daemon actions sync-files / list-files /
 // tail-log). Like 'maps', the grant is named for the capability, not the wire
 // format; the file endpoints in /api/user-zone-control check this grant.
-export const GRANTABLE_USER_ACTIONS = ['start', 'stop', 'restart', 'rebuild', 'maps', 'files'] as const;
+// 'settings' is the grant name for editing the zone's server.xml from the site
+// (daemon actions get-settings / set-settings). It covers only the settings in
+// scripts/zone-daemon/zone-settings.schema.json - see src/lib/zoneSettings.ts.
+export const GRANTABLE_USER_ACTIONS = ['start', 'stop', 'restart', 'rebuild', 'maps', 'files', 'settings'] as const;
 
 /** Grant name -> the action the daemon actually executes. */
 export const USER_ACTION_TO_COMMAND: Record<string, ZoneAction> = {
@@ -106,7 +111,7 @@ const SERVER_META: Record<string, { label: string; base_dir: string }> = {
 };
 export const labelFor = (key: string) => SERVER_META[key]?.label || key;
 
-type ZoneEntry = { name?: string; status?: string; directory?: string };
+type ZoneEntry = { name?: string; title?: string; status?: string; directory?: string };
 
 /**
  * Merge every server's zone_status row into a single per-zone view recording
@@ -146,6 +151,7 @@ export async function getZoneOverview() {
         zones[tag] = {
           key: tag,
           name: z.name || tag,
+          title: null as string | null, // in-game name from server.xml
           status: 'STOPPED',
           runningOn: null as string | null,
           availableOn: [] as string[],
@@ -154,6 +160,7 @@ export async function getZoneOverview() {
       }
       const zone = zones[tag];
       if (z.name) zone.name = z.name;
+      if (z.title && (!zone.title || status === 'RUNNING')) zone.title = z.title;
       zone.availableOn.push(row.id);
       zone.instances.push({ server: row.id, label: labelFor(row.id), status, online });
       if (status === 'RUNNING') {
@@ -192,8 +199,13 @@ export async function getZoneMaps(zoneKey: string) {
   return { maps: mapsRes.data || [], presets: presetsRes.data || [] };
 }
 
-/** Live player counts keyed by zone tag (population reporter -> zone tag). */
-export async function getZonePlayerCounts(): Promise<Record<string, number>> {
+/**
+ * Live player counts keyed by zone tag (population reporter -> zone tag).
+ * Pass getZoneOverview().zones so a zone renamed from the site still matches.
+ */
+export async function getZonePlayerCounts(
+  zones: Record<string, { title?: string | null; status?: string }> = {}
+): Promise<Record<string, number>> {
   try {
     const supabase = getServiceSupabase();
     const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
@@ -202,7 +214,8 @@ export async function getZonePlayerCounts(): Promise<Record<string, number>> {
       .select('zone_title, player_count')
       .gte('updated_at', since);
     return playerCountsByTag(
-      (data || []).map((z: any) => ({ title: z.zone_title, playerCount: z.player_count }))
+      (data || []).map((z: any) => ({ title: z.zone_title, playerCount: z.player_count })),
+      zones
     );
   } catch {
     return {};

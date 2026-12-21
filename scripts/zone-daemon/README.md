@@ -34,6 +34,9 @@ move between servers over time.
 | `zone-daemon.serverB.conf` | Server B config (`/home/freeinfantry/zones`, tag usl) |
 | `zone-daemon.service.template` | systemd unit (fill `__USER__` / `__SCRIPT_DIR__` / `__SERVER_KEY__`) |
 | `rebuild-zones.serverB.sh` | Server B rebuild script (A already has one) |
+| `zone-settings.py` | reads / edits a zone's `server.xml` for the site's `settings` grant |
+| `zone-settings.schema.json` | the list of settings that grant covers (the site imports the same file) |
+| `test_zone_settings.py` | tests for the two above |
 | `schema.sql` | the one required DB change: `zone_commands.host` |
 
 > **Never commit the real `SUPABASE_SERVICE_KEY`.** The committed conf files use
@@ -54,6 +57,7 @@ Server A (`travis@167.71.118.224`, base `/opt/infantry`, scripts in
 1. Copy `zone-daemon.sh` and the server's `*.conf` (renamed to
    `zone-daemon.conf`) into that server's scripts dir; `chmod +x` the script,
    `chmod 600` the conf, and replace `__INJECT_AT_DEPLOY__` with the service key.
+   Copy `zone-settings.py` and `zone-settings.schema.json` next to it.
 2. (Server B only) also copy `rebuild-zones.serverB.sh` → `rebuild-zones.sh`.
 3. Smoke test:  `./zone-daemon.sh test`  then  `./zone-daemon.sh status`.
 4. Install the systemd unit from the template (User = `travis` / `freeinfantry`)

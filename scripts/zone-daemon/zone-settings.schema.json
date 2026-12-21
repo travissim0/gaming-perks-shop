@@ -1,0 +1,482 @@
+{
+ "_comment": "Every server.xml setting the 'settings' grant may change - the ONE list. The site (src/lib/zoneSettings.ts) renders and checks from it; zone-settings.py on the game server enforces it again and refuses anything not listed. Never add database/*, bindIP, bindPort, managerPassword, assets/location, updateGlobalNws, copyServerFrom or modules/botactionsConfig: they hold secrets, move the zone's address, or point at arbitrary files.",
+ "groups": [
+  {
+   "id": "listing",
+   "label": "Zone list"
+  },
+  {
+   "id": "game",
+   "label": "Game"
+  },
+  {
+   "id": "bots",
+   "label": "Bots"
+  },
+  {
+   "id": "arena",
+   "label": "Arenas"
+  },
+  {
+   "id": "routing",
+   "label": "Update ranges",
+   "advanced": true
+  },
+  {
+   "id": "botThrottle",
+   "label": "Bot timing",
+   "advanced": true
+  }
+ ],
+ "settings": [
+  {
+   "path": "server/zoneName",
+   "group": "listing",
+   "label": "Zone name",
+   "type": "text",
+   "help": "Shown in the game's zone list. 31 characters at most.",
+   "min": 3,
+   "max": 31
+  },
+  {
+   "path": "server/zoneDescription",
+   "group": "listing",
+   "label": "Zone briefing",
+   "type": "longtext",
+   "help": "The Location Briefing players see in the zone list.",
+   "max": 400
+  },
+  {
+   "path": "server/zoneIsAdvanced",
+   "group": "listing",
+   "label": "Advanced zone",
+   "type": "bool",
+   "help": "Marks the zone as advanced in the zone list."
+  },
+  {
+   "path": "server/BotCounting",
+   "group": "listing",
+   "label": "Count bots as players",
+   "type": "bool",
+   "help": "Include bots in the player count the zone list shows."
+  },
+  {
+   "path": "server/zoneConfig",
+   "group": "game",
+   "label": "Zone config (.cfg)",
+   "type": "cfg",
+   "help": "Must already be in the assets folder. The cfg picks the map, items, vehicles and news."
+  },
+  {
+   "path": "server/gameType",
+   "group": "game",
+   "label": "Game type",
+   "type": "gametype",
+   "help": "Must be declared in the zone's scripts.xml."
+  },
+  {
+   "path": "server/maxPlayers",
+   "group": "game",
+   "label": "Player and bot ID limit",
+   "type": "int",
+   "help": "Player IDs the zone hands out, not a team or arena limit. Zones here run 4800-5000.",
+   "min": 100,
+   "max": 5000
+  },
+  {
+   "path": "server/permitMode",
+   "group": "game",
+   "label": "Private (permit list only)",
+   "type": "bool",
+   "help": "Only aliases in the zone's permit.xml can enter."
+  },
+  {
+   "path": "server/loadBlobs",
+   "group": "game",
+   "label": "Load blob files",
+   "type": "bool",
+   "help": "Leave on unless you know the zone needs it off."
+  },
+  {
+   "path": "server/forceAllowSpec",
+   "group": "game",
+   "label": "Always allow spectating",
+   "type": "bool",
+   "help": "Players cannot turn off being spectated.",
+   "default": "false"
+  },
+  {
+   "path": "arena/persistentArena",
+   "group": "arena",
+   "label": "Keep empty arenas running",
+   "type": "bool",
+   "help": "Bots and games keep going with nobody in the arena. Uses server CPU around the clock.",
+   "default": "false"
+  },
+  {
+   "path": "arena/allowArenaCreation",
+   "group": "arena",
+   "label": "Players can create arenas",
+   "type": "bool",
+   "help": "Lets players open arenas with ?go at any time.",
+   "default": "false"
+  },
+  {
+   "path": "arena/maxArenaVehicles",
+   "group": "arena",
+   "label": "Max vehicles per arena",
+   "type": "int",
+   "min": 500,
+   "max": 20000
+  },
+  {
+   "path": "arena/maxArenaItems",
+   "group": "arena",
+   "label": "Max dropped items per arena",
+   "type": "int",
+   "min": 500,
+   "max": 20000
+  },
+  {
+   "path": "arena/maxPacketLoss",
+   "group": "arena",
+   "label": "Max packet loss (%)",
+   "type": "float",
+   "help": "Players above this are treated as lagging.",
+   "min": 0.5,
+   "max": 100
+  },
+  {
+   "path": "arena/gameCheckInterval",
+   "group": "arena",
+   "label": "Game check interval (ms)",
+   "type": "int",
+   "min": 50,
+   "max": 5000
+  },
+  {
+   "path": "arena/routing/routeRange",
+   "group": "routing",
+   "label": "Movement range",
+   "type": "int",
+   "help": "How far away players get full-rate movement updates.",
+   "min": 100,
+   "max": 5000
+  },
+  {
+   "path": "arena/routing/routeWeaponRange",
+   "group": "routing",
+   "label": "Weapon range",
+   "type": "int",
+   "min": 100,
+   "max": 5000
+  },
+  {
+   "path": "arena/routing/routeRadarRange",
+   "group": "routing",
+   "label": "Radar range",
+   "type": "int",
+   "min": 100,
+   "max": 10000
+  },
+  {
+   "path": "arena/routing/routeRadarRangeFactor",
+   "group": "routing",
+   "label": "Radar range: send every Nth update",
+   "type": "int",
+   "min": 1,
+   "max": 50
+  },
+  {
+   "path": "arena/routing/routeRadarRangeFar",
+   "group": "routing",
+   "label": "Far radar range",
+   "type": "int",
+   "min": 100,
+   "max": 20000
+  },
+  {
+   "path": "arena/routing/routeRadarRangeFarFactor",
+   "group": "routing",
+   "label": "Far radar: send every Nth update",
+   "type": "int",
+   "min": 1,
+   "max": 100
+  },
+  {
+   "path": "server/pathFindingNavMesh",
+   "group": "bots",
+   "label": "NavMesh pathfinding",
+   "type": "bool",
+   "help": "The newest pathfinder. If more than one is on, NavMesh is the one used."
+  },
+  {
+   "path": "server/pathFindingEnabled",
+   "group": "bots",
+   "label": "Old pathfinder",
+   "type": "bool"
+  },
+  {
+   "path": "server/pathFindingEnabledNew",
+   "group": "bots",
+   "label": "Second pathfinder",
+   "type": "bool"
+  },
+  {
+   "path": "modules/botnames",
+   "group": "bots",
+   "label": "Bots in the team list",
+   "type": "bool"
+  },
+  {
+   "path": "modules/classlimits",
+   "group": "bots",
+   "label": "Class limits",
+   "type": "bool",
+   "help": "Needs modules/class_limits.json in the zone folder."
+  },
+  {
+   "path": "modules/botactions",
+   "group": "bots",
+   "label": "Bot actions module",
+   "type": "bool"
+  },
+  {
+   "path": "modules/ctftactics",
+   "group": "bots",
+   "label": "CTF tactics module",
+   "type": "bool",
+   "help": "Skill tiers, target spreading, dodging and wall probing.",
+   "default": "false"
+  },
+  {
+   "path": "modules/ctftacticsSettings/skill",
+   "group": "bots",
+   "label": "Bot skill",
+   "type": "enum",
+   "help": "\"off\" means instant, exact aim.",
+   "options": [
+    "mix",
+    "rookie",
+    "regular",
+    "veteran",
+    "ace",
+    "elite",
+    "weak",
+    "off"
+   ],
+   "default": "mix"
+  },
+  {
+   "path": "modules/ctftacticsSettings/dodge",
+   "group": "bots",
+   "label": "Bots dodge shots",
+   "type": "bool",
+   "default": "true"
+  },
+  {
+   "path": "modules/ctftacticsSettings/wallProbe",
+   "group": "bots",
+   "label": "Bots check for walls when strafing",
+   "type": "bool",
+   "default": "true"
+  },
+  {
+   "path": "modules/ctftacticsSettings/routeNearCap",
+   "group": "bots",
+   "label": "Full-rate bots per player",
+   "type": "int",
+   "help": "This many nearest bots move at full rate for each player. 0 = all.",
+   "min": 0,
+   "max": 200
+  },
+  {
+   "path": "modules/ctftacticsSettings/routeSlowMs",
+   "group": "bots",
+   "label": "Update interval for other bots (ms)",
+   "type": "int",
+   "min": 16,
+   "max": 1000
+  },
+  {
+   "path": "modules/botThrottle/hostileSenseReuseMs",
+   "group": "botThrottle",
+   "label": "Reuse enemy scan (ms)",
+   "type": "int",
+   "min": 0,
+   "max": 5000,
+   "default": "180"
+  },
+  {
+   "path": "modules/botThrottle/combatPlanBurstPolls",
+   "group": "botThrottle",
+   "label": "Combat plan burst (polls)",
+   "type": "int",
+   "min": 1,
+   "max": 200,
+   "default": "20"
+  },
+  {
+   "path": "modules/botThrottle/peaceSeekMultiplier",
+   "group": "botThrottle",
+   "label": "Out-of-combat slowdown (x)",
+   "type": "int",
+   "min": 1,
+   "max": 50,
+   "default": "5"
+  },
+  {
+   "path": "modules/botThrottle/seekEvalMs",
+   "group": "botThrottle",
+   "label": "Seek decision (ms)",
+   "type": "int",
+   "min": 20,
+   "max": 5000,
+   "default": "180"
+  },
+  {
+   "path": "modules/botThrottle/retreatEvalMs",
+   "group": "botThrottle",
+   "label": "Retreat decision (ms)",
+   "type": "int",
+   "min": 20,
+   "max": 5000,
+   "default": "400"
+  },
+  {
+   "path": "modules/botThrottle/repositionEvalMs",
+   "group": "botThrottle",
+   "label": "Reposition decision (ms)",
+   "type": "int",
+   "min": 20,
+   "max": 5000,
+   "default": "520"
+  },
+  {
+   "path": "modules/botThrottle/anchorEvalMs",
+   "group": "botThrottle",
+   "label": "Anchor decision (ms)",
+   "type": "int",
+   "min": 20,
+   "max": 20000,
+   "default": "2200"
+  },
+  {
+   "path": "modules/botThrottle/fireExecMinMs",
+   "group": "botThrottle",
+   "label": "Fire: minimum gap (ms)",
+   "type": "int",
+   "min": 1,
+   "max": 2000,
+   "default": "1"
+  },
+  {
+   "path": "modules/botThrottle/retreatExecMinMs",
+   "group": "botThrottle",
+   "label": "Retreat: minimum gap (ms)",
+   "type": "int",
+   "min": 1,
+   "max": 2000,
+   "default": "100"
+  },
+  {
+   "path": "modules/botThrottle/retreatHealthBypass",
+   "group": "botThrottle",
+   "label": "Retreat at once below health",
+   "type": "int",
+   "min": 0,
+   "max": 1000,
+   "default": "10"
+  },
+  {
+   "path": "modules/botThrottle/repositionHealthBypass",
+   "group": "botThrottle",
+   "label": "Reposition at once below health",
+   "type": "int",
+   "min": 0,
+   "max": 1000,
+   "default": "15"
+  },
+  {
+   "path": "modules/botThrottle/combatMotionCommitMs",
+   "group": "botThrottle",
+   "label": "Hold a combat move (ms)",
+   "type": "int",
+   "min": 0,
+   "max": 5000,
+   "default": "160"
+  },
+  {
+   "path": "modules/botThrottle/combatPathRequeueMs",
+   "group": "botThrottle",
+   "label": "Re-path in combat (ms)",
+   "type": "int",
+   "min": 100,
+   "max": 20000,
+   "default": "2800"
+  },
+  {
+   "path": "modules/botThrottle/defaultSeekRange",
+   "group": "botThrottle",
+   "label": "Default seek range",
+   "type": "int",
+   "min": 100,
+   "max": 30000,
+   "default": "6000"
+  },
+  {
+   "path": "modules/botThrottle/engageTooCloseRaw",
+   "group": "botThrottle",
+   "label": "Too close distance",
+   "type": "int",
+   "min": 0,
+   "max": 5000,
+   "default": "8"
+  },
+  {
+   "path": "modules/botThrottle/engageMinRadiusRaw",
+   "group": "botThrottle",
+   "label": "Minimum engage distance",
+   "type": "int",
+   "min": 0,
+   "max": 5000,
+   "default": "15"
+  },
+  {
+   "path": "modules/botThrottle/engageIdealMaxRaw",
+   "group": "botThrottle",
+   "label": "Ideal engage distance (max)",
+   "type": "int",
+   "min": 50,
+   "max": 10000,
+   "default": "1200"
+  },
+  {
+   "path": "modules/botThrottle/engageBurstOnMs",
+   "group": "botThrottle",
+   "label": "Burst: firing time (ms)",
+   "type": "int",
+   "min": 0,
+   "max": 20000,
+   "default": "1400"
+  },
+  {
+   "path": "modules/botThrottle/engageBurstOffMs",
+   "group": "botThrottle",
+   "label": "Burst: pause (ms)",
+   "type": "int",
+   "min": 0,
+   "max": 20000,
+   "default": "90"
+  },
+  {
+   "path": "modules/botThrottle/combatLeashRaw",
+   "group": "botThrottle",
+   "label": "Combat leash distance",
+   "type": "int",
+   "min": 100,
+   "max": 50000,
+   "default": "6500"
+  }
+ ]
+}

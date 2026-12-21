@@ -64,6 +64,7 @@ done
 SERVER_LABEL="${SERVER_LABEL:-$SERVER_KEY}"
 REBUILD_SCRIPT="${REBUILD_SCRIPT:-}"
 ROTATE_SCRIPT="${ROTATE_SCRIPT:-$SCRIPT_DIR/rotate-map.sh}"
+SETTINGS_SCRIPT="${SETTINGS_SCRIPT:-$SCRIPT_DIR/zone-settings.py}"
 # default only if the conf did not define it - re-declaring would wipe the conf value
 declare -p ZONE_SLOTS >/dev/null 2>&1 || declare -A ZONE_SLOTS=()
 MAPS_REFRESH_CYCLES="${MAPS_REFRESH_CYCLES:-12}"  # refresh zone_maps every N poll cycles (~60s at 5s)
@@ -273,6 +274,18 @@ tail_log() {  # tag -> recent zone log lines (compile errors etc.)
   [ "$found" -eq 1 ] || echo "no log files found"
 }
 
+# ---- server.xml settings (the website's 'settings' grant) -------------------
+# zone-settings.py does the work and is the trust boundary: it only knows the
+# settings listed in zone-settings.schema.json, so the DB password, zoneid and
+# ports in the same file can be neither read nor changed from here. It prints
+# one line of JSON. A change takes effect at the zone's next restart.
+zone_settings() {  # tag get|set [args_json]
+  local tag="$1" mode="$2" args="${3:-}" dir; dir="$(zone_dir "$tag")"
+  [ -n "${ZONE_DIRS[$tag]:-}" ] && [ -d "$dir" ] || { echo "zone dir not found for $tag"; return 1; }
+  [ -f "$SETTINGS_SCRIPT" ] || { echo "SETTINGS_SCRIPT not found ($SETTINGS_SCRIPT)"; return 1; }
+  python3 -I "$SETTINGS_SCRIPT" "$mode" "$dir" <<<"$args"
+}
+
 execute_action() {  # zone action [args_json] -> propagates exit code
   local zone="$1" action="$2" args="${3:-}"
   case "$action" in
@@ -283,6 +296,8 @@ execute_action() {  # zone action [args_json] -> propagates exit code
     sync-files) sync_files "$zone" "$args" ;;
     list-files) list_files "$zone" ;;
     tail-log)   tail_log   "$zone" ;;
+    get-settings) zone_settings "$zone" get ;;
+    set-settings) zone_settings "$zone" set "$args" ;;
     swap-lvl-lio)
       local cfg lvl lio zn
       cfg=$(jq -r '.cfg // ""' <<<"$args" 2>/dev/null)
@@ -295,14 +310,20 @@ execute_action() {  # zone action [args_json] -> propagates exit code
 }
 
 # ---- status reporting -------------------------------------------------------
-build_zones_json() {  # -> {"tag":{"name":..,"status":..,"directory":..}, ...}
+zone_title() {  # tag -> the in-game zone name in its server.xml (the zone list / population title)
+  grep -oP '<zoneName\s+value="\K[^"]*' "$(zone_dir "$1")/server.xml" 2>/dev/null | head -1 \
+    | sed -e 's/&quot;/"/g' -e "s/&apos;/'/g" -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&amp;/\&/g'
+}
+
+build_zones_json() {  # -> {"tag":{"name":..,"title":..,"status":..,"directory":..}, ...}
   local first=true out="{"
   for tag in "${!ZONE_DIRS[@]}"; do
     local name="${ZONE_NAMES[$tag]:-${ZONE_DIRS[$tag]}}"
     local status="STOPPED"; is_running "$tag" && status="RUNNING"
     $first && first=false || out+=","
-    out+=$(printf '"%s":{"name":%s,"status":"%s","directory":%s}' \
-            "$tag" "$(printf '%s' "$name" | jq -Rs .)" "$status" "$(printf '%s' "${ZONE_DIRS[$tag]}" | jq -Rs .)")
+    out+=$(printf '"%s":{"name":%s,"title":%s,"status":"%s","directory":%s}' \
+            "$tag" "$(printf '%s' "$name" | jq -Rs .)" "$(printf '%s' "$(zone_title "$tag")" | jq -Rs .)" \
+            "$status" "$(printf '%s' "${ZONE_DIRS[$tag]}" | jq -Rs .)")
   done
   out+="}"
   echo "$out"
