@@ -2,6 +2,8 @@
 Description=freeinf.org Next.js site
 After=network-online.target
 Wants=network-online.target
+# Nothing to run until the first deploy has created a release.
+ConditionPathExists=/srv/freeinf/current/server.js
 
 [Service]
 Type=simple
@@ -17,7 +19,8 @@ ExecStart=/usr/bin/node server.js
 Restart=always
 RestartSec=3
 # Keep a runaway request from starving the box.
-MemoryMax=3G
+Environment=NODE_OPTIONS=--max-old-space-size=900
+MemoryMax=1200M
 LimitNOFILE=65535
 
 # Hardening

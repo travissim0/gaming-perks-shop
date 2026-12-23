@@ -10,8 +10,9 @@ const orbitron = Orbitron({
   weight: ['400', '700', '900'],
 });
 
-const MANIFEST_URL = 'https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/public/app-updates/latest.json';
-const DOWNLOAD_URL = 'https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/public/app-updates/infantry-cfs-studio_latest_x64-setup.nsis.zip';
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const MANIFEST_URL = `${SUPABASE_URL}/storage/v1/object/public/app-updates/latest.json`;
+const DOWNLOAD_URL = `${SUPABASE_URL}/storage/v1/object/public/app-updates/infantry-cfs-studio_latest_x64-setup.nsis.zip`;
 
 const CLIENT_CHIPS = ['Dynamic Zoom', 'Modern UI', 'RTS Moves', 'Spectator Cam'];
 const EDITOR_CHIPS = ['Items', 'Vehicles', 'Skills', 'Map Editor', 'Converter'];

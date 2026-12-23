@@ -248,7 +248,7 @@ const DarkslayersPage = () => {
       <div className="relative z-10 max-w-7xl mx-auto px-6 mb-16">
         <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-gray-900/30 via-black/20 to-gray-800/60 backdrop-blur-sm border border-gray-500/30 flex justify-center">
           <img
-            src="https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/sign/squads/champions/darkslayers/ds1.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNTg4NTc2Ny1kZGJlLTQ1ODQtYjIwZS05YmJkYTMzMTMzMWYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJzcXVhZHMvY2hhbXBpb25zL2RhcmtzbGF5ZXJzL2RzMS5qcGciLCJpYXQiOjE3NTMxMzI2NjIsImV4cCI6MjM4Mzg1MjY2Mn0.50o9MRw6uRKeEEMDqJcEfHDukxbzIJR4JUtBtO-mSY4"
+            src="/images/champions/darkslayers/ds1.jpg"
             alt="Darkslayers Season 1 Champions"
             className="w-[706px] h-[546px] object-contain opacity-90 rounded-lg"
           />

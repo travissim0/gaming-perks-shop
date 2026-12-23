@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getDiscordConfig, exchangeCode, fetchGuildNick, fetchUser, verifyState } from '@/lib/discord-server';
+import { requestOrigin } from '@/lib/request-origin';
 
 /**
  * GET /api/discord/callback?code&state
@@ -15,7 +16,7 @@ const supabaseAdmin = createClient(
 );
 
 export async function GET(request: NextRequest) {
-  const origin = request.nextUrl.origin;
+  const origin = requestOrigin(request);
   const fail = (reason: string, returnTo = '/profile') =>
     NextResponse.redirect(`${origin}${returnTo}?discord=error&reason=${encodeURIComponent(reason)}`);
 

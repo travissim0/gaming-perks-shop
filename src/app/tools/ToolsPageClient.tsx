@@ -36,10 +36,11 @@ interface Release {
 }
 
 const GITHUB_REPO = 'travissim0/infantry-cfs-studio';
-const MANIFEST_URL = 'https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/public/app-updates/latest.json';
-const DOWNLOAD_URL = 'https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/public/app-updates/infantry-cfs-studio_latest_x64-setup.nsis.zip';
-const RELEASE_NOTES_URL = 'https://nkinpmqnbcjaftqduujf.supabase.co/rest/v1/release_notes?select=version,notes_html,published_at&order=published_at.desc&limit=50';
-const SUPABASE_ANON_KEY = 'sb_publishable_aJ5KPVBdEbkZMNYM8K9MZA_BGhQNA-E';
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const MANIFEST_URL = `${SUPABASE_URL}/storage/v1/object/public/app-updates/latest.json`;
+const DOWNLOAD_URL = `${SUPABASE_URL}/storage/v1/object/public/app-updates/infantry-cfs-studio_latest_x64-setup.nsis.zip`;
+const RELEASE_NOTES_URL = `${SUPABASE_URL}/rest/v1/release_notes?select=version,notes_html,published_at&order=published_at.desc&limit=50`;
+const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 
 interface AppManifest {
   version: string;

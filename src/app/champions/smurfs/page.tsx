@@ -249,7 +249,7 @@ const SmurfsPage = () => {
       <div className="relative z-10 max-w-7xl mx-auto px-6 mb-16">
         <div className="relative rounded-2xl overflow-hidden bg-gradient-to-br from-blue-900/30 via-cyan-900/20 to-black/60 backdrop-blur-sm border border-blue-500/30 flex justify-center">
           <img
-            src="https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/sign/squads/champions/smurfs/Smurfs_S8_Champions.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNTg4NTc2Ny1kZGJlLTQ1ODQtYjIwZS05YmJkYTMzMTMzMWYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJzcXVhZHMvY2hhbXBpb25zL3NtdXJmcy9TbXVyZnNfUzhfQ2hhbXBpb25zLmpwZyIsImlhdCI6MTc1MjQzMDQyNiwiZXhwIjoyMzgzMTUwNDI2fQ.gjobokvIF6tD-ruk3U1BE3-Au59Yj5A9b9a7L68L4bY"
+            src="/images/champions/smurfs/smurfs_s8_champions.jpg"
             alt="Smurfs Season 8 Champions"
             className="w-[706px] h-[546px] object-contain opacity-90 rounded-lg"
           />
@@ -291,7 +291,7 @@ const SmurfsPage = () => {
               {/* AI-generated Smurfs battle image */}
               <div className="relative rounded-lg overflow-hidden mb-6 border border-cyan-500/30">
                 <img 
-                  src="https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/sign/squads/champions/smurfs/ai_smurfs_battle.png?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNTg4NTc2Ny1kZGJlLTQ1ODQtYjIwZS05YmJkYTMzMTMzMWYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJzcXVhZHMvY2hhbXBpb25zL3NtdXJmcy9haV9zbXVyZnNfYmF0dGxlLnBuZyIsImlhdCI6MTc1MjQzMTM2NCwiZXhwIjoyMzgzMTUxMzY0fQ.T-M1lKBdcze2tyqUtRMJ2_4jcC5_vhgwLTxn6yyITZI"
+                  src="/images/champions/smurfs/ai_smurfs_battle.png"
                   alt="AI-generated Smurfs charging into Infantry battle"
                   className="w-full h-32 md:h-40 object-cover"
                 />
@@ -474,32 +474,32 @@ const SmurfsPage = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[
             {
-              src: "https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/sign/squads/champions/smurfs/all%20death.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNTg4NTc2Ny1kZGJlLTQ1ODQtYjIwZS05YmJkYTMzMTMzMWYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJzcXVhZHMvY2hhbXBpb25zL3NtdXJmcy9hbGwgZGVhdGguanBnIiwiaWF0IjoxNzUyNDMyNzQwLCJleHAiOjIzODMxNTI3NDB9.7VT0NCQtdbpBiGC_eOCzcWdEEGJBXzLmNbMoqsrB61Q",
+              src: "/images/champions/smurfs/all-death.jpg",
               alt: "All Death Screenshot",
               title: "All Death"
             },
             {
-              src: "https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/sign/squads/champions/smurfs/kal.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNTg4NTc2Ny1kZGJlLTQ1ODQtYjIwZS05YmJkYTMzMTMzMWYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJzcXVhZHMvY2hhbXBpb25zL3NtdXJmcy9rYWwuanBnIiwiaWF0IjoxNzUyNDMyNzgwLCJleHAiOjIzODMxNTI3ODB9.TGN9BTiLVmOcW8LkXVYcwFye7EYxtrIXT2QYRne86H4",
+              src: "/images/champions/smurfs/kal.jpg",
               alt: "Kal Screenshot",
               title: "Kal in Action"
             },
             {
-              src: "https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/sign/squads/champions/smurfs/naded2.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNTg4NTc2Ny1kZGJlLTQ1ODQtYjIwZS05YmJkYTMzMTMzMWYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJzcXVhZHMvY2hhbXBpb25zL3NtdXJmcy9uYWRlZDIuanBnIiwiaWF0IjoxNzUyNDMyNzk2LCJleHAiOjIzODMxNTI3OTZ9.KYWvtP9YEBig75FMQGGgF3ErzHX9FWucShPBT1wPzJg",
+              src: "/images/champions/smurfs/naded2.jpg",
               alt: "Naded 2 Screenshot",
               title: "Naded Action 2"
             },
             {
-              src: "https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/sign/squads/champions/smurfs/naded!.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNTg4NTc2Ny1kZGJlLTQ1ODQtYjIwZS05YmJkYTMzMTMzMWYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJzcXVhZHMvY2hhbXBpb25zL3NtdXJmcy9uYWRlZCEuanBnIiwiaWF0IjoxNzUyNDMyODExLCJleHAiOjIzODMxNTI4MTF9.LA8MuR7y2F3HUB6_TDjW6pXU6CSLJ2EHfAVW9OL3fZo",
+              src: "/images/champions/smurfs/naded.jpg",
               alt: "Naded! Screenshot",
               title: "Naded!"
             },
             {
-              src: "https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/sign/squads/champions/smurfs/smurfs.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNTg4NTc2Ny1kZGJlLTQ1ODQtYjIwZS05YmJkYTMzMTMzMWYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJzcXVhZHMvY2hhbXBpb25zL3NtdXJmcy9zbXVyZnMuanBnIiwiaWF0IjoxNzUyNDMyODI2LCJleHAiOjIzODMxNTI4MjZ9.By2kihXxkJCxILArviRxS6b9xDG6krbPYh7NNKvALdw",
+              src: "/images/champions/smurfs/smurfs.jpg",
               alt: "Smurfs Screenshot",
               title: "Smurfs Squad"
             },
             {
-              src: "https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/sign/squads/champions/smurfs/team.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNTg4NTc2Ny1kZGJlLTQ1ODQtYjIwZS05YmJkYTMzMTMzMWYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJzcXVhZHMvY2hhbXBpb25zL3NtdXJmcy90ZWFtLmpwZyIsImlhdCI6MTc1MjQzMjgzOSwiZXhwIjoyMzgzMTUyODM5fQ.QmqsZq0YLbaftZtFvsCjNFaq9IguY85mAGxedRJUeoY",
+              src: "/images/champions/smurfs/team.jpg",
               alt: "Team Screenshot",
               title: "Team Formation"
             }

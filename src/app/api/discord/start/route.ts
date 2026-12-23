@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 import { authorizeUrl, getDiscordConfig, signState } from '@/lib/discord-server';
+import { requestOrigin } from '@/lib/request-origin';
 
 /**
  * GET /api/discord/start  (Bearer token)  → { url }
@@ -31,6 +32,6 @@ export async function GET(request: NextRequest) {
   }
 
   const returnTo = request.nextUrl.searchParams.get('return') || '/profile';
-  const redirectUri = `${request.nextUrl.origin}/api/discord/callback`;
+  const redirectUri = `${requestOrigin(request)}/api/discord/callback`;
   return NextResponse.json({ url: authorizeUrl(cfg, redirectUri, signState(user.id, returnTo)) });
 }

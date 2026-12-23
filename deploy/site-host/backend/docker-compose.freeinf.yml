@@ -1,0 +1,84 @@
+# Freeinf overrides on top of Supabase's own docker-compose.yml (needs Compose 2.24.4+).
+#
+# Sized for a 4 GB box that also runs the site and the play.freeinf.org relay:
+#   - only the pieces the site uses start (db, auth, rest, realtime, storage, api-gw)
+#   - the dashboard (studio + meta) starts on demand:  docker compose --profile studio up -d
+#   - functions, imgproxy and supavisor are never started (unused)
+#   - nothing listens on a public address: Docker's published ports bypass ufw
+
+x-logs: &logs
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+services:
+  db:
+    mem_limit: 1100m
+    shm_size: 128m
+    logging: *logs
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - log_min_messages=fatal
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=1GB
+      - -c
+      - max_wal_size=1GB
+      # A stuck realtime slot must not fill the disk.
+      - -c
+      - max_slot_wal_keep_size=1GB
+
+  auth:
+    mem_limit: 160m
+    logging: *logs
+    environment:
+      GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_ENABLED:-false}
+      GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOTRUE_EXTERNAL_GOOGLE_SECRET: ${GOOGLE_SECRET:-}
+      GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${API_EXTERNAL_URL}/callback
+
+  rest:
+    mem_limit: 256m
+    logging: *logs
+
+  realtime:
+    mem_limit: 512m
+    logging: *logs
+
+  storage:
+    mem_limit: 384m
+    logging: *logs
+    depends_on: !override
+      db:
+        condition: service_healthy
+    environment:
+      FILE_SIZE_LIMIT: 272629760        # 260 MB, matches nginx
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+
+  api-gw:
+    mem_limit: 256m
+    logging: *logs
+    ports: !override
+      - "127.0.0.1:8000:8000/tcp"
+
+  studio:
+    profiles: [studio]
+    mem_limit: 768m
+    logging: *logs
+
+  meta:
+    profiles: [studio]
+    mem_limit: 256m
+    logging: *logs
+
+  functions:
+    profiles: [unused]
+
+  imgproxy:
+    profiles: [unused]
+
+  supavisor:
+    profiles: [unused]

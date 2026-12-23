@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requestOrigin } from '@/lib/request-origin';
 
 // Simple endpoint to test CTF server integration
 export async function GET(request: NextRequest) {
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest) {
     console.log('[Test] Received data from CTF server:', data);
     
     // Forward to actual live data endpoint
-    const liveDataResponse = await fetch(`${request.nextUrl.origin}/api/live-game-data`, {
+    const liveDataResponse = await fetch(`${requestOrigin(request)}/api/live-game-data`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

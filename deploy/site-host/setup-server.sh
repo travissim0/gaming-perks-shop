@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# One-time setup for a fresh Ubuntu 24.04 OVH VPS that will host freeinf.org.
+# Prepares the rented OVH VPS (Ubuntu, already serving play.freeinf.org) to host freeinf.org.
 #
 # Usage (as root, from a copy of this folder on the server):
 #   bash setup-server.sh "<public key the GitHub deploy job will use>"
 #
-# Safe to re-run. It does NOT start the site (that happens on the first deploy) and
-# does NOT enable the cron timer (see README: turn the old scheduler off first).
+# Safe to re-run. It adds to the box and leaves what is there alone: the `play` nginx site, the
+# relay, the firewall rules and the SSH settings are not touched. It does NOT start the site
+# (that happens on the first deploy) and does NOT enable the cron timer (serverB runs the crons).
 set -euo pipefail
 
 DEPLOY_PUBKEY="${1:-}"
@@ -13,36 +14,15 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 
 if [ "$(id -u)" -ne 0 ]; then echo "Run as root."; exit 1; fi
 if [ -z "$DEPLOY_PUBKEY" ]; then echo "Pass the deploy public key as the first argument."; exit 1; fi
+command -v nginx >/dev/null || { echo "nginx is missing. Is this the right box?"; exit 1; }
+node -v | grep -qE '^v(2[2-9]|[3-9][0-9])\.' || { echo "Node 22 or newer is needed, found: $(node -v)"; exit 1; }
 
-echo "== Packages"
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -q
-apt-get upgrade -yq
-apt-get install -yq curl ca-certificates gnupg ufw unattended-upgrades debian-keyring debian-archive-keyring apt-transport-https
-
-echo "== Node 22 LTS"
-if ! command -v node >/dev/null || ! node -v | grep -q '^v22'; then
-  curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
-  apt-get install -yq nodejs
-fi
-node -v
-
-echo "== Caddy"
-if ! command -v caddy >/dev/null; then
-  curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
-  curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' > /etc/apt/sources.list.d/caddy-stable.list
-  apt-get update -q
-  apt-get install -yq caddy
-fi
-mkdir -p /var/log/caddy && chown caddy:caddy /var/log/caddy
-cp "$HERE/Caddyfile" /etc/caddy/Caddyfile
-caddy validate --config /etc/caddy/Caddyfile
-systemctl reload caddy || systemctl restart caddy
-
-echo "== Swap (builds happen in GitHub Actions, this is just a cushion)"
+echo "== Swap (4 GB, a cushion for the database and the nightly CDN build)"
 if ! swapon --show | grep -q .; then
-  fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+  fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
   grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  echo 'vm.swappiness=10' > /etc/sysctl.d/91-freeinf-swap.conf
+  sysctl -q -p /etc/sysctl.d/91-freeinf-swap.conf
 fi
 
 echo "== web user + deploy key"
@@ -74,26 +54,19 @@ cp "$HERE"/freeinf-cron@*.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable freeinf-site
 
-echo "== Firewall"
-ufw allow OpenSSH
-ufw allow 80/tcp
-ufw allow 443/tcp
-ufw allow 443/udp
-ufw --force enable
-
-echo "== Automatic security updates"
-dpkg-reconfigure -f noninteractive unattended-upgrades
-
-echo "== SSH: key-only login (only if root already has a key, so you can't lock yourself out)"
-if [ -s /root/.ssh/authorized_keys ]; then
-  cat > /etc/ssh/sshd_config.d/10-freeinf.conf <<'EOF'
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-PermitRootLogin prohibit-password
-EOF
-  systemctl reload ssh
+echo "== nginx site (next to play)"
+if [ -f /etc/nginx/sites-available/freeinf ]; then
+  echo "   Kept the existing /etc/nginx/sites-available/freeinf (certbot has edited it)."
 else
-  echo "   Skipped: /root/.ssh/authorized_keys is empty. Add your key, then re-run."
+  cp "$HERE/nginx-freeinf.conf" /etc/nginx/sites-available/freeinf
+fi
+ln -sfn /etc/nginx/sites-available/freeinf /etc/nginx/sites-enabled/freeinf
+if nginx -t; then
+  systemctl reload nginx
+else
+  unlink /etc/nginx/sites-enabled/freeinf
+  echo "nginx rejected the new site, so it was switched off again. play.freeinf.org is unaffected."
+  exit 1
 fi
 
 echo

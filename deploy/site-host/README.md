@@ -1,102 +1,141 @@
-# freeinf.org on an OVH VPS (leaving Vercel)
+# freeinf.org on the rented OVH VPS (leaving Vercel and Supabase)
 
-Option A of the hosting cost plan: the Next.js site moves to a cheap OVH VPS and Supabase
-stays as it is. Vercel stays live until the cutover has held for a week.
+The site and its whole backend move to the VPS that already serves `play.freeinf.org`. It is
+not serverB: the zone server only gets a new address to talk to.
 
 ```
-GitHub push → Actions builds .next/standalone → scp to VPS → releases/<sha> → current symlink
-Visitor → Cloudflare (cache, DDoS) → Caddy :443 (TLS) → node server.js :3000 → Supabase
+www.freeinf.org  -> nginx -> node (Next.js)            :3000   replaces Vercel
+api.freeinf.org  -> nginx -> self-hosted Supabase      :8000   replaces supabase.co
+play.freeinf.org -> nginx -> relay                     :4200   already there, untouched
 ```
 
-| File | Goes to |
+Self-hosted Supabase is the same open-source software (Postgres, auth, REST, realtime, storage),
+so site code, RLS policies, zone scripts and the bot keep working with a new URL. Accounts,
+passwords and sign-ins come along.
+
+**Two separate cutovers**, so each one can be rolled back alone:
+
+| | What moves | Can be undone by |
+|---|---|---|
+| Phase 1 | The site, still talking to supabase.co | pointing DNS back at Vercel |
+| Phase 2 | Database, logins, files, realtime | putting the old URL back (before new data piles up) |
+
+| File | What it does |
 |---|---|
-| `setup-server.sh` | run once as root on the VPS |
-| `Caddyfile` | `/etc/caddy/Caddyfile` |
-| `freeinf-site.service` | `/etc/systemd/system/` |
-| `freeinf-cron@.service`, `freeinf-cron@*.timer` | `/etc/systemd/system/` |
-| `site.env.example` | template for `/etc/freeinf/site.env` |
-| `../../.github/workflows/deploy-site.yml` | the deploy job |
+| `setup-server.sh` | Phase 1 server setup: swap, `web` user, systemd, nginx site |
+| `nginx-freeinf.conf` | nginx sites for www, apex and api |
+| `freeinf-site.service`, `site.env.example` | the site's service and its env template |
+| `../../.github/workflows/deploy-site.yml` | builds on GitHub and ships to the VPS |
+| `backend/preflight.sql` | paste into Supabase: lists what has to move |
+| `backend/setup-backend.sh` | Phase 2 setup: Docker + trimmed Supabase in `/opt/supabase` |
+| `backend/docker-compose.freeinf.yml` | memory limits, localhost-only ports, Google sign-in |
+| `backend/move-data.sh` | dump, reset, restore, files, verify |
+| `backend/backup.sh` | nightly backup |
 
-## 1. Before you start
+## 0. Before anything
 
-- [ ] **Copy the production env vars out of Vercel** (Project → Settings → Environment
-      Variables, or `vercel env pull --environment=production .env.vercel`). Vercel has more
-      than `.env.local`. Keep the file out of git.
-- [x] **What calls the crons:** serverB's `freeinfantry` crontab, every 30 min for
-      `snapshot-zone-population` and every minute for `zone-pop-reporter.py`. Both use
-      `https://www.freeinf.org`, so they follow DNS to the VPS with no change.
-- [ ] Lower the TTL on the `freeinf.org` / `www` DNS records to 300s a day ahead.
+- [ ] Rotate the shared secrets (Ko-fi token, cron and ingest keys) while filling in the new env file.
+- [ ] Copy the production env vars out of Vercel (Project → Settings → Environment Variables).
+      Vercel has more than `.env.local`. Keep the file out of git.
+- [ ] Namecheap → freeinf.org → Advanced DNS: set the TTL of `@` and `www` to 5 min.
+- **Keep the nameservers at Namecheap.** The domain's email forwarding only works on Namecheap's
+  own DNS, so moving to Cloudflare would silently stop that mail.
 
-## 2. Buy and set up the VPS
+## 1. Phase 1: the site
 
-1. OVH **VPS-1** (2 vCore / 4 GB / 40 GB NVMe, from $4.54/mo, Nov 2026), US East
-   (Vint Hill, same region as serverB), Ubuntu 24.04. Add your SSH key at order time.
-   Builds run in GitHub Actions, so the box only serves the site (~0.5-1 GB RAM).
-2. Make a deploy key pair on your PC (no passphrase):
-   `ssh-keygen -t ed25519 -f ~/.ssh/freeinf_deploy -N "" -C freeinf-deploy`
-3. Copy this folder up and run the setup:
+```
+scp -r deploy/site-host ubuntu@<VPS>:
+ssh ubuntu@<VPS> "sudo bash site-host/setup-server.sh '$(cat ~/.ssh/freeinf_deploy.pub)'"
+```
+
+1. Fill `/etc/freeinf/site.env` on the VPS (`sudo nano`).
+2. GitHub → Settings → Secrets → Actions: `SITE_SSH_HOST` (VPS IP), `SITE_SSH_KEY` (private half
+   of `~/.ssh/freeinf_deploy`), `SITE_ENV` (same contents as `site.env`).
+3. Actions → **Deploy site (OVH)** → Run workflow. From here every push to `main` goes to both hosts.
+4. Test before touching DNS: `ssh -L 3000:127.0.0.1:3000 ubuntu@<VPS>`, open http://localhost:3000.
+5. Cutover: at Namecheap point `@` and `www` at the VPS IP (A records; `www` is a CNAME today), then
+   `sudo certbot --nginx -d freeinf.org -d www.freeinf.org`. HTTPS is down for the few minutes
+   between the two.
+6. Check: login, Google sign-in, Discord linking, a Ko-fi test webhook, zone population still
+   updating, a USL mix ingest.
+
+Serverb's crons post to `https://www.freeinf.org`, so they follow DNS with no change.
+
+## 2. Phase 2: the backend
+
+### Set up
+
+1. Preflight, done 2026-12-23: Postgres 15.8 (the new one is 17, the export works across both),
+   169 MB, default extensions only, no cron jobs, no auth triggers, no functions that call out,
+   8 storage policies, 10 realtime tables. Nothing needs moving by hand. `verify` also compares
+   vault secrets, which the export leaves out. Re-run `backend/preflight.sql` if months pass.
+2. Namecheap: add an A record `api` → VPS IP.
+3. On the VPS:
    ```
-   scp -r deploy/site-host root@<VPS>:/root/site-host
-   ssh root@<VPS> "bash /root/site-host/setup-server.sh '$(cat ~/.ssh/freeinf_deploy.pub)'"
+   sudo bash site-host/backend/setup-backend.sh
+   sudo certbot --nginx -d api.freeinf.org
+   sudo nano /opt/supabase/.env
    ```
-4. Fill `/etc/freeinf/site.env` on the server with the values from step 1
-   (`nano /etc/freeinf/site.env`).
+   | Setting | Value |
+   |---|---|
+   | `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` | the current project's `sb_...` keys, so everything only needs a new URL |
+   | `SMTP_*`, `SMTP_ADMIN_EMAIL` | the Amazon SES account the site already uses (587) |
+   | `GOOGLE_ENABLED=true`, `GOOGLE_CLIENT_ID`, `GOOGLE_SECRET` | Supabase → Authentication → Providers → Google |
+4. Google Cloud Console → the OAuth client → add the redirect URI
+   `https://api.freeinf.org/auth/v1/callback`.
+5. `cd /opt/supabase && sudo docker compose up -d && sudo docker compose ps`, then `free -m`.
+   Go on only if at least 500 MB is still available.
 
-## 3. GitHub secrets
+### Rehearse (the live site is not affected)
 
-Repo → Settings → Secrets and variables → Actions:
+Write `/root/freeinf-move.env` (the header of `move-data.sh` lists the three values), then run
+`move-data.sh dump`, `restore`, `files`, `verify`. Point a local dev copy at `https://api.freeinf.org`
+and click through login, squads, messages, avatars, an admin page.
 
-| Secret | Value |
+### Cutover (pick a quiet hour, no league match)
+
+1. Freeze the old database so no write is lost. In its SQL editor:
+   `alter database postgres set default_transaction_read_only = on;` then restart the project.
+2. On the VPS: `move-data.sh dump`, `reset`, `restore`, `files`, `verify`. `verify` must say MATCH.
+3. Change the URL everywhere below, redeploy the site, restart the zones.
+4. Undo, if needed: put the old URL back and set the read-only flag `off`.
+
+| Who talks to Supabase | Where the URL is |
 |---|---|
-| `SITE_SSH_HOST` | VPS IP |
-| `SITE_SSH_KEY` | contents of `~/.ssh/freeinf_deploy` (the private half) |
-| `SITE_ENV` | the same contents as `/etc/freeinf/site.env` |
+| Site | `NEXT_PUBLIC_SUPABASE_URL` in `site.env` **and** the `SITE_ENV` secret, then re-run the deploy |
+| Zone daemon | serverB `zones/scripts/zone-daemon.conf` |
+| USL zones | `.env`, `RockTheVote.cs`, `TripleThreatStats.cs` in both USL Matches zones |
+| CTF zones | `CTFUtilities.cs` in Twin Peaks 2.0, CTFX Halloween, Twin Peaks Pub |
+| Test Zone - Molo | `TripleThreatStats.cs` |
+| Discord bot | `SUPABASE_URL` on John's server |
+| Desktop app | see below |
 
-Then Actions → **Deploy site (OVH)** → Run workflow. From then on, every push to `main`
-deploys to both Vercel and the VPS, until Vercel is switched off.
+### Desktop app (infantry-cfs-studio)
 
-## 4. Test before switching DNS
+Installed copies check supabase.co for updates, and that address is compiled in. Before the old
+project goes away:
 
-DNS still points at Vercel, so Caddy can't get a certificate yet. Test the app directly:
+1. Release a version that uses `https://api.freeinf.org` for the updater, the Rust host check and
+   the TypeScript constants. Publish it to **both** places.
+2. `latest.json` holds a full download link: regenerate it for the new address.
+3. **Drop the old project to the Free plan instead of deleting it.** It costs nothing and older
+   copies can still find that update. It fits: files are about 590 MB of the 1 GB allowance.
 
-```
-ssh root@<VPS> "curl -sI http://127.0.0.1:3000/ | head -1; journalctl -u freeinf-site -n 30"
-ssh -L 3000:127.0.0.1:3000 root@<VPS>     # then open http://localhost:3000 on your PC
-```
+## 3. Stop paying
 
-Click through: home, login (email), squads, messages (realtime), map vote, an admin page.
-Google sign-in comes back to the real domain, so test that after cutover.
+- [ ] Phase 1 held for a week → Vercel: remove the domains, then downgrade to Hobby or delete.
+- [ ] Phase 2 held for two weeks → Supabase: downgrade to Free (needs the database under 500 MB).
 
-## 5. Cutover
+## Day to day
 
-1. **Cloudflare (free):** add the `freeinf.org` site, copy every existing DNS record, then
-   point `freeinf.org`, `www` and `origin` A records at the VPS. Keep them **DNS only (grey
-   cloud)** for now. Switch the domain's nameservers to Cloudflare at the registrar.
-2. Within minutes Caddy issues certificates (`journalctl -u caddy -f`). Check
-   `https://www.freeinf.org` works and the apex redirects to www.
-3. Turn on **Proxied (orange cloud)** for `freeinf.org` and `www` (leave `origin` grey).
-   SSL/TLS mode **Full (strict)**. Add a Cache Rule: `/_next/static/*` and `/cdn/*`
-   → eligible for cache, respect origin headers.
-4. Check the zone hosts still report population (they post to `https://www.freeinf.org`),
-   a USL mix ingest arrives, Google sign-in works, and a Ko-fi test webhook lands.
-5. The snapshot cron keeps running from serverB. Only if you'd rather it lived on the VPS:
-   remove the `*/30 … snapshot-zone-population` line from serverB's crontab, then
-   `systemctl enable --now freeinf-cron@snapshot-zone-population.timer` here.
-6. Long admin jobs (USL mix recompute / fix-accuracy / set-rated, up to 300s) fail through
-   Cloudflare's 100s limit. Run them from `https://origin.freeinf.org/...`.
-
-**Rollback:** point the DNS records back at Vercel. Leave the Vercel project running for a
-week, then drop it to Hobby (or delete it) to stop the bill.
-
-## Day-to-day
-
-| Task | Command (on the VPS) |
+| Task | On the VPS |
 |---|---|
-| Logs | `journalctl -u freeinf-site -f` |
-| Restart | `systemctl restart freeinf-site` |
-| Roll back a deploy | `cd /srv/freeinf && ls -t releases` → `ln -sfn releases/<sha> current && systemctl restart freeinf-site` |
-| Change an env var | edit `/etc/freeinf/site.env` **and** the `SITE_ENV` secret, then restart |
-| Cron runs | `systemctl list-timers 'freeinf-cron@*'`, `journalctl -u 'freeinf-cron@*'` |
+| Site logs / restart | `journalctl -u freeinf-site -f` / `sudo systemctl restart freeinf-site` |
+| Roll back a deploy | `cd /srv/freeinf && ls -t releases`, `sudo ln -sfn releases/<sha> current`, restart |
+| Backend status | `cd /opt/supabase && sudo docker compose ps`, `sudo docker stats --no-stream` |
+| SQL editor | `sudo docker compose --profile studio up -d`, then on the PC `ssh -L 8000:127.0.0.1:8000 ubuntu@<VPS>` and open http://localhost:8000. Stop it after: `sudo docker compose stop studio meta` |
+| Backups | `/var/backups/freeinf`, log in `/var/log/freeinf-backup.log`. Set `BACKUP_REMOTE` in `/etc/freeinf/backup.env` for an off-site copy |
+| Restore a backup | `move-data.sh reset`, then `docker exec -i supabase-db pg_restore -U supabase_admin -d postgres --clean --if-exists < db-NN.dump` |
 
-Monitoring: a free UptimeRobot (or Healthchecks.io) check on `https://www.freeinf.org/`.
-Run only one instance of the site: some caches live in memory.
+Security updates for Supabase are now ours to apply: check its self-hosted changelog monthly.
+Run only one instance of the site, because some caches live in memory.

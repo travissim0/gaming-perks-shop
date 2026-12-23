@@ -63,7 +63,7 @@ const ChampionArchives = () => {
       participatedSeasons: ['Season 1', 'Season 2', 'Season 3', 'Season 4', 'Season 5'],
       titles: 1,
       description: 'The inaugural CTFPL champions who set the foundation for all future squads. The original dynasty.',
-      image: 'https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/sign/squads/champions/darkslayers/ds1.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNTg4NTc2Ny1kZGJlLTQ1ODQtYjIwZS05YmJkYTMzMTMzMWYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJzcXVhZHMvY2hhbXBpb25zL2RhcmtzbGF5ZXJzL2RzMS5qcGciLCJpYXQiOjE3NTMxMzI2NjIsImV4cCI6MjM4Mzg1MjY2Mn0.50o9MRw6uRKeEEMDqJcEfHDukxbzIJR4JUtBtO-mSY4',
+      image: '/images/champions/darkslayers/ds1.jpg',
       theme: 'darkslayers',
       established: '2002'
     },
@@ -76,7 +76,7 @@ const ChampionArchives = () => {
       participatedSeasons: ['Season 5', 'Season 6', 'Season 7', 'Season 8', 'Season 9'],
       titles: 1,
       description: 'Legendary squad from nobodies and never quit attitude to PL Champions that shocked the league.',
-      image: 'https://nkinpmqnbcjaftqduujf.supabase.co/storage/v1/object/sign/squads/champions/smurfs/Smurfs_S8_Champions.jpg?token=eyJraWQiOiJzdG9yYWdlLXVybC1zaWduaW5nLWtleV9kNTg4NTc2Ny1kZGJlLTQ1ODQtYjIwZS05YmJkYTMzMTMzMWYiLCJhbGciOiJIUzI1NiJ9.eyJ1cmwiOiJzcXVhZHMvY2hhbXBpb25zL3NtdXJmcy9TbXVyZnNfUzhfQ2hhbXBpb25zLmpwZyIsImlhdCI6MTc1MjQzMDQyNiwiZXhwIjoyMzgzMTUwNDI2fQ.gjobokvIF6tD-ruk3U1BE3-Au59Yj5A9b9a7L68L4bY',
+      image: '/images/champions/smurfs/smurfs_s8_champions.jpg',
       theme: 'smurfs',
       established: '2003'
     }

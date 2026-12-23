@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 import path from "path";
 
+// Where uploaded images are served from: supabase.co today, api.freeinf.org after the move.
+const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
+  : 'nkinpmqnbcjaftqduujf.supabase.co';
+
 const nextConfig: NextConfig = {
   // Self-contained server bundle (.next/standalone) for the OVH VPS — see deploy/site-host/.
   // Vercel ignores this, so it is safe while both hosts exist.
@@ -29,7 +34,7 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       {
         protocol: 'https',
-        hostname: 'nkinpmqnbcjaftqduujf.supabase.co',
+        hostname: supabaseHost,
         port: '',
         pathname: '/storage/v1/object/public/**',
       },
