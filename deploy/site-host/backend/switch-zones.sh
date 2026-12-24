@@ -4,9 +4,8 @@
 #   ssh serverb bash -s apply  < deploy/site-host/backend/switch-zones.sh
 #   ssh serverb bash -s undo   < deploy/site-host/backend/switch-zones.sh
 #   ssh serverb bash -s daemon < deploy/site-host/backend/switch-zones.sh    restart the zone daemon only
-# Running zones keep their old address until they restart. Only a USL Matches zone needs that soon:
-# RockTheVote.cs writes map votes straight to the database. CTF zones only read kill phrases, which the
-# frozen old project still answers, so they can wait for their next normal restart.
+# Running zones keep their old address until they restart, and none needs that soon: the USL map vote
+# (RockTheVote.cs) is retired, and CTF zones only read kill phrases, which the frozen old project still answers.
 set -euo pipefail
 OLD=https://nkinpmqnbcjaftqduujf.supabase.co
 NEW=https://api.freeinf.org

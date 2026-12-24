@@ -108,9 +108,11 @@ been run end to end. About 5 minutes of copying plus 2 for the site; the site is
    `/etc/freeinf/site.env` and to the `SITE_ENV` secret. In the same commit replace the old address in
    `public/editors/assets/PlaygroundView-*.js` (every occurrence) and `next.config.ts`, then push.
 4. **Zone server**: `backend/switch-zones.sh` with `check`, `apply`, `daemon`. No zone restarts by itself.
-5. **USL Matches2**: restart when it is empty. Until then its map vote cannot swap the map. The other running
-   zones can wait for their next normal restart (CTF only reads kill phrases, stats go through the site).
-6. **Discord bot** (John): `SUPABASE_URL=https://api.freeinf.org`, same keys, restart the bot.
+5. **No zone needs a restart.** Stats go through the site, CTF only reads kill phrases, and the USL map vote is
+   retired (last used June 2026). Each running zone picks up the new address at its next normal restart. Phrases
+   changed on the site show in a CTF zone after that. All of them must have restarted before the old project goes.
+6. **Discord bot** (John), not urgent: needed again when the next CTF draft league starts, around March 2027.
+   `SUPABASE_URL=https://api.freeinf.org`, same keys, restart the bot.
 7. Check: email and Google sign-in, squads, messages, a picture upload, /admin/zones, a zone's stats.
 
 Undo: `switch-zones.sh undo` + `daemon`, the old `.env.ovh` back in both places, revert the commit, paste
