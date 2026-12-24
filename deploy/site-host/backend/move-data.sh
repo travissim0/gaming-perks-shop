@@ -2,7 +2,7 @@
 # Copies everything out of the hosted Supabase project into /opt/supabase. Run as root on the VPS.
 #
 #   bash move-data.sh dump      read-only export of the old project
-#   bash move-data.sh reset     set the current NEW database aside and start an empty one
+#   bash move-data.sh reset     set the current NEW database and files aside and start empty
 #   bash move-data.sh restore   load the export into the empty new database
 #   bash move-data.sh files     copy the storage files
 #   bash move-data.sh verify    compare row counts, old against new
@@ -55,10 +55,17 @@ dump)
 reset)
   cd "$SB"
   docker compose down
+  STAMP=$(date -u +%Y%m%d-%H%M%S)
   if [ -d volumes/db/data ]; then
-    ASIDE="volumes/db/data.old-$(date -u +%Y%m%d-%H%M%S)"
-    mv volumes/db/data "$ASIDE"
-    echo "Previous database kept in $SB/$ASIDE. Delete it yourself once the move is done."
+    mv volumes/db/data "volumes/db/data.old-$STAMP"
+    echo "Previous database kept in $SB/volumes/db/data.old-$STAMP. Delete it yourself once the move is done."
+  fi
+  if [ -d volumes/storage ]; then
+    mv volumes/storage "volumes/storage.old-$STAMP"
+    mkdir volumes/storage
+    chown --reference="volumes/storage.old-$STAMP" volumes/storage
+    chmod --reference="volumes/storage.old-$STAMP" volumes/storage
+    echo "Previous files kept in $SB/volumes/storage.old-$STAMP. Delete them too."
   fi
   docker compose up -d
   wait_db
@@ -76,7 +83,8 @@ alter default privileges for role postgres in schema public revoke all on tables
 alter default privileges for role postgres in schema public revoke all on sequences from anon, authenticated, service_role;
 alter default privileges for role postgres in schema public revoke all on functions from anon, authenticated, service_role;
 SQL
-    cat roles.sql schema.sql
+    grep -v 'pgrst.db_pre_request' roles.sql   # the freeze on the old project must not come along
+    cat schema.sql
     echo 'SET session_replication_role = replica;'
     cat data.sql
   } | psql_new --single-transaction -q -f - > restore.log

@@ -32,6 +32,8 @@ passwords and sign-ins come along.
 | `backend/setup-backend.sh` | Phase 2 setup: Docker + trimmed Supabase in `/opt/supabase` |
 | `backend/docker-compose.freeinf.yml` | memory limits, localhost-only ports, Google sign-in |
 | `backend/move-data.sh` | dump, reset, restore, files, verify |
+| `backend/freeze-old.sql`, `backend/unfreeze-old.sql` | paste into the old project: writes off / on again |
+| `backend/switch-zones.sh` | the zone server's 11 files: check, apply, undo, restart the daemon |
 | `backend/backup.sh` | nightly backup |
 
 ## 0. Before anything
@@ -96,21 +98,34 @@ and click through login, squads, messages, avatars, an admin page.
 
 ### Cutover (pick a quiet hour, no league match)
 
-1. Freeze the old database so no write is lost. In its SQL editor:
-   `alter database postgres set default_transaction_read_only = on;` then restart the project.
-2. On the VPS: `move-data.sh dump`, `reset`, `restore`, `files`, `verify`. `verify` must say MATCH.
-3. Change the URL everywhere below, redeploy the site, restart the zones.
-4. Undo, if needed: put the old URL back and set the read-only flag `off`.
+Rehearsed 2026-12-23: the copy answers at https://api.freeinf.org and everything below up to step 2 has
+been run end to end. About 5 minutes of copying plus 2 for the site; the site is read-only meanwhile.
+
+1. **Freeze**: paste `backend/freeze-old.sql` into the old project's SQL editor. Pages keep loading, nothing
+   new is saved, no restart. Sign-ups and avatar uploads are not covered: `verify` shows them as DIFFERENT.
+2. **Copy**, on the VPS: `move-data.sh dump`, `reset`, `restore`, `files`, `verify`. It must say MATCH.
+3. **Site**: `.env.ovh.next` (git-ignored, the current settings with the new URL) goes to
+   `/etc/freeinf/site.env` and to the `SITE_ENV` secret. In the same commit replace the old address in
+   `public/editors/assets/PlaygroundView-*.js` (every occurrence) and `next.config.ts`, then push.
+4. **Zone server**: `backend/switch-zones.sh` with `check`, `apply`, `daemon`. No zone restarts by itself.
+5. **USL Matches2**: restart when it is empty. Until then its map vote cannot swap the map. The other running
+   zones can wait for their next normal restart (CTF only reads kill phrases, stats go through the site).
+6. **Discord bot** (John): `SUPABASE_URL=https://api.freeinf.org`, same keys, restart the bot.
+7. Check: email and Google sign-in, squads, messages, a picture upload, /admin/zones, a zone's stats.
+
+Undo: `switch-zones.sh undo` + `daemon`, the old `.env.ovh` back in both places, revert the commit, paste
+`backend/unfreeze-old.sql`. Anything saved since the switch stays behind in the new database.
 
 | Who talks to Supabase | Where the URL is |
 |---|---|
-| Site | `NEXT_PUBLIC_SUPABASE_URL` in `site.env` **and** the `SITE_ENV` secret, then re-run the deploy |
-| Zone daemon | serverB `zones/scripts/zone-daemon.conf` |
-| USL zones | `.env`, `RockTheVote.cs`, `TripleThreatStats.cs` in both USL Matches zones |
-| CTF zones | `CTFUtilities.cs` in Twin Peaks 2.0, CTFX Halloween, Twin Peaks Pub |
-| Test Zone - Molo | `TripleThreatStats.cs` |
+| Site | `NEXT_PUBLIC_SUPABASE_URL` in `site.env` **and** the `SITE_ENV` secret, then deploy |
+| Web editors | compiled into `public/editors/assets/PlaygroundView-*.js`; also change it in infantry-cfs-studio |
+| Zone daemon, USL, CTF, Test Zone - Molo | the 11 files listed in `backend/switch-zones.sh` |
 | Discord bot | `SUPABASE_URL` on John's server |
 | Desktop app | see below |
+
+Afterwards, on the VPS: delete the rehearsal leftovers `/opt/supabase/volumes/db/data.old-*` (about 470 MB each)
+and `/opt/supabase/volumes/storage.old-*`. The disk is only 38 GB.
 
 ### Desktop app (infantry-cfs-studio)
 
