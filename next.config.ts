@@ -1,10 +1,10 @@
 import type { NextConfig } from "next";
 import path from "path";
 
-// Where uploaded images are served from: supabase.co today, api.freeinf.org after the move.
+// Where uploaded images are served from: our own backend (deploy/site-host/backend).
 const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
-  : 'nkinpmqnbcjaftqduujf.supabase.co';
+  : 'api.freeinf.org';
 
 const nextConfig: NextConfig = {
   // Self-contained server bundle (.next/standalone) for the OVH VPS — see deploy/site-host/.
