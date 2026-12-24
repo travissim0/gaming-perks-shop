@@ -85,6 +85,10 @@ SQL
   # Uploading the files rewrites these columns, so keep the originals for the 'files' step.
   psql_admin -q -c 'create schema freeinf_move' \
     -c 'create table freeinf_move.objects as select bucket_id, name, owner, owner_id, created_at from storage.objects'
+  # Exports leave materialized views empty, and reading an empty one is an error.
+  psql_new -q -f - <<'SQL'
+select format('refresh materialized view %I.%I', schemaname, matviewname) from pg_matviews where schemaname = 'public' \gexec
+SQL
   psql_new -q -c 'analyze' -c "notify pgrst, 'reload schema'"
   (cd "$SB" && docker compose restart realtime rest)
   echo "Restored. Next: files, then verify."
@@ -110,7 +114,8 @@ verify)
   OBJ="select 'policies ' || count(*) from pg_policies where schemaname in ('public','storage')
     union all select 'functions ' || count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'
     union all select 'triggers ' || count(*) from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace where not tgisinternal and n.nspname in ('public','auth')
-    union all select 'realtime tables ' || count(*) from pg_publication_tables where pubname = 'supabase_realtime'"
+    union all select 'realtime tables ' || count(*) from pg_publication_tables where pubname = 'supabase_realtime'
+    union all select 'materialized view ' || matviewname || ' filled ' || ispopulated from pg_matviews where schemaname = 'public'"
   psql_old -At -c "$COUNTS" -c "$OBJ" > counts.old & OLD_PID=$!
   psql_new -At -c "$COUNTS" -c "$OBJ" > counts.new & NEW_PID=$!
   wait "$OLD_PID" || { echo "Could not read the old project."; exit 1; }
