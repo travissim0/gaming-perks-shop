@@ -54,17 +54,20 @@ cp "$HERE"/freeinf-cron@*.timer /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable freeinf-site
 
-echo "== nginx site (next to play)"
-if [ -f /etc/nginx/sites-available/freeinf ]; then
-  echo "   Kept the existing /etc/nginx/sites-available/freeinf (certbot has edited it)."
-else
-  cp "$HERE/nginx-freeinf.conf" /etc/nginx/sites-available/freeinf
-fi
-ln -sfn /etc/nginx/sites-available/freeinf /etc/nginx/sites-enabled/freeinf
+echo "== nginx sites (next to play)"
+for s in freeinf freeinf-api; do
+  if [ -f "/etc/nginx/sites-available/$s" ]; then
+    echo "   Kept the existing /etc/nginx/sites-available/$s."
+  else
+    cp "$HERE/nginx-$s.conf" "/etc/nginx/sites-available/$s"
+  fi
+  ln -sfn "/etc/nginx/sites-available/$s" "/etc/nginx/sites-enabled/$s"
+done
 if nginx -t; then
   systemctl reload nginx
 else
   unlink /etc/nginx/sites-enabled/freeinf
+  unlink /etc/nginx/sites-enabled/freeinf-api
   echo "nginx rejected the new site, so it was switched off again. play.freeinf.org is unaffected."
   exit 1
 fi

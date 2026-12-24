@@ -1376,17 +1376,6 @@ export default function Navbar({ user, onMobileMenuChange }: { user: any; onMobi
                             <span>Zones</span>
                           </Link>
                         )}
-                        {(isAdmin || isZoneAdmin) && (
-                          <Link
-                            href="/admin/infantry-db"
-                            className="flex items-center px-2 py-1.5 text-gray-300 hover:text-sky-400 hover:bg-gradient-to-r hover:from-sky-600/10 hover:to-sky-600/10 transition-all duration-200 border-l-2 border-transparent hover:border-sky-400 text-xs font-medium"
-                            title="Game Database"
-                            onClick={() => setShowAdminDropdown(false)}
-                          >
-                            <span className="mr-2 text-sky-400">🗄️</span>
-                            <span>Database</span>
-                          </Link>
-                        )}
                         {isCtfAdmin && (
                           <Link 
                             href="/admin/ctf"
@@ -1948,16 +1937,6 @@ export default function Navbar({ user, onMobileMenuChange }: { user: any; onMobi
                         >
                           <span className="mr-3 text-orange-400">🖥️</span>
                           Zone Management
-                        </Link>
-                      )}
-                      {(isAdmin || isZoneAdmin) && (
-                        <Link
-                          href="/admin/infantry-db"
-                          onClick={() => setIsMobileMenuOpen(false)}
-                          className="flex items-center px-3 py-2 text-gray-300 hover:text-sky-400 hover:bg-gray-700 rounded transition-colors"
-                        >
-                          <span className="mr-3 text-sky-400">🗄️</span>
-                          Database
                         </Link>
                       )}
                       {isAdmin && (

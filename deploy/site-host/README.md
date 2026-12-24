@@ -23,7 +23,9 @@ passwords and sign-ins come along.
 | File | What it does |
 |---|---|
 | `setup-server.sh` | Phase 1 server setup: swap, `web` user, systemd, nginx site |
-| `nginx-freeinf.conf` | nginx sites for www, apex and api |
+| `nginx-freeinf.conf`, `nginx-freeinf-tls.conf` | www + apex: before and after go-live |
+| `nginx-freeinf-api.conf` | api.freeinf.org (phase 2) |
+| `go-live.sh` | waits for the DNS change, then turns HTTPS on |
 | `freeinf-site.service`, `site.env.example` | the site's service and its env template |
 | `../../.github/workflows/deploy-site.yml` | builds on GitHub and ships to the VPS |
 | `backend/preflight.sql` | paste into Supabase: lists what has to move |
@@ -53,9 +55,9 @@ ssh ubuntu@<VPS> "sudo bash site-host/setup-server.sh '$(cat ~/.ssh/freeinf_depl
    of `~/.ssh/freeinf_deploy`), `SITE_ENV` (same contents as `site.env`).
 3. Actions → **Deploy site (OVH)** → Run workflow. From here every push to `main` goes to both hosts.
 4. Test before touching DNS: `ssh -L 3000:127.0.0.1:3000 ubuntu@<VPS>`, open http://localhost:3000.
-5. Cutover: at Namecheap point `@` and `www` at the VPS IP (A records; `www` is a CNAME today), then
-   `sudo certbot --nginx -d freeinf.org -d www.freeinf.org`. HTTPS is down for the few minutes
-   between the two.
+5. Cutover: start `sudo bash site-host/go-live.sh` on the VPS **first**, then at Namecheap make `@` and
+   `www` A records with the VPS IP (`www` is a CNAME today: delete it). The script sees the change,
+   gets the certificate and turns HTTPS on, normally within a minute or two.
 6. Check: login, Google sign-in, Discord linking, a Ko-fi test webhook, zone population still
    updating, a USL mix ingest.
 
