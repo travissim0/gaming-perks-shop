@@ -31,6 +31,9 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
+    // Off on purpose: /_next/image would decode user uploads with sharp/libvips on our own server,
+    // which had remote code execution bugs (GHSA-2464-fhr4-w9xw, GHSA-2xp9-vwfh-vxw4).
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',
