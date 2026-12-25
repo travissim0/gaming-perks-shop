@@ -1,0 +1,31 @@
+name: Check framework update
+# Builds a next-* branch and compares it with the live site. Deploys nothing and keeps no build.
+on:
+  push:
+    branches: ['next-*']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      SITE_ENV: ${{ secrets.SITE_ENV }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Build
+        run: |
+          printf '%s\n' "$SITE_ENV" > .env.production.local
+          npm run build
+      - name: Compare with the live site
+        run: |
+          cp -r public .next/standalone/ && mkdir -p .next/standalone/.next && cp -r .next/static .next/standalone/.next/
+          cp .env.production.local .next/standalone/.env.production.local
+          (cd .next/standalone && PORT=3000 HOSTNAME=127.0.0.1 node server.js > /tmp/site.log 2>&1 &)
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:3000/ && break; sleep 1; done
+          npm i --no-save --no-audit --no-fund playwright-core > /dev/null
+          node scripts/compare-with-live.mjs; r=$?
+          echo "server errors: $(grep -ciE 'error' /tmp/site.log)"; grep -iE 'error' /tmp/site.log | cut -c1-160 | sort | uniq -c | sort -rn | head -8
+          exit $r
