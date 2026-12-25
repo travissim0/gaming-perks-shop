@@ -26,6 +26,6 @@ jobs:
           (cd .next/standalone && PORT=3000 HOSTNAME=127.0.0.1 node server.js > /tmp/site.log 2>&1 &)
           for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:3000/ && break; sleep 1; done
           npm i --no-save --no-audit --no-fund playwright-core > /dev/null
-          node scripts/compare-with-live.mjs; r=$?
+          r=0; node scripts/compare-with-live.mjs || r=$?
           echo "server errors: $(grep -ciE 'error' /tmp/site.log)"; grep -iE 'error' /tmp/site.log | cut -c1-160 | sort | uniq -c | sort -rn | head -8
           exit $r
